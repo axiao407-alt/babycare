@@ -1,5 +1,5 @@
-const CACHE = "naiya-v2";
-const SHELL = ["./", "index.html", "manifest.webmanifest", "icon.png"];
+const CACHE = "naiya-v3";
+const SHELL = ["./", "index.html", "manifest.webmanifest", "icon.jpg"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

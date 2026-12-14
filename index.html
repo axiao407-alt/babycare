@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="奶芽">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon.png">
-<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.jpg">
+<link rel="icon" href="icon.jpg">
 <style>
 :root{
   --feed:#FF6B4A; --berry:#E85D8A; --amber:#F5A623; --teal:#1FA896; --sky:#3E97DE;
@@ -597,7 +597,7 @@ function maybeNotify(next) {
   A.notifiedFor = next;
   toast("⏰ 到喂奶时间啦");
   if ("Notification" in window && Notification.permission === "granted") {
-    try { new Notification("该喂奶啦", { body: "宝宝到喂奶时间了，点开一键记录。", icon: "icon.png" }); } catch (e) {}
+    try { new Notification("该喂奶啦", { body: "宝宝到喂奶时间了，点开一键记录。", icon: "icon.jpg" }); } catch (e) {}
   }
 }
 

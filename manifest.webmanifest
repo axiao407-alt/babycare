@@ -1,0 +1,16 @@
+{
+  "name": "奶芽 · 婴儿护理记录",
+  "short_name": "奶芽",
+  "description": "纯离线婴儿喂奶、便便、护理与疫苗记录",
+  "lang": "zh-CN",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFF6EC",
+  "theme_color": "#FFF6EC",
+  "icons": [
+    { "src": "icon.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" },
+    { "src": "icon.png", "sizes": "1024x1024", "type": "image/png", "purpose": "maskable" }
+  ]
+}

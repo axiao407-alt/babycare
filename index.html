@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>奶芽 · 婴儿护理记录</title>
+<meta name="theme-color" content="#FFF6EC">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="奶芽">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<style>
+:root{
+  --feed:#FF6B4A; --berry:#E85D8A; --amber:#F5A623; --teal:#1FA896; --sky:#3E97DE;
+  --violet:#8B6FE8; --cocoa:#A9713B; --success:#3FA96B; --danger:#E5484D;
+  --bg:#FFF6EC; --card:#FFFFFF; --ink:#33261C; --soft:#8A7A6C; --track:#F0E3D3;
+  --shadow:0 4px 14px rgba(80,50,20,.08);
+}
+html[data-theme="dark"]{
+  --feed:#FF8A66; --berry:#F27DA5; --amber:#FFC04D; --teal:#3CC9B6; --sky:#64B5F6;
+  --violet:#A78BFA; --cocoa:#C89058; --success:#5BC98A; --danger:#FF6B6E;
+  --bg:#171310; --card:#241E19; --ink:#F5EDE4; --soft:#A89A8C; --track:#37302A;
+  --shadow:0 4px 14px rgba(0,0,0,.35);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","SF Pro Rounded","Segoe UI",sans-serif;
+  background:var(--bg); color:var(--ink); overflow:hidden;
+  transition:background .3s,color .3s;
+}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--feed) 9%,transparent),transparent 40%);}
+#view{position:fixed;inset:0 0 calc(64px + env(safe-area-inset-bottom)) 0;overflow-y:auto;z-index:1;
+  padding:16px 16px 24px;scroll-behavior:smooth}
+#view::-webkit-scrollbar{width:5px}
+#view::-webkit-scrollbar-track{background:transparent}
+#view::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--feed) 35%,var(--track));border-radius:3px}
+.card{background:var(--card);border-radius:22px;padding:16px;box-shadow:var(--shadow);margin-bottom:14px}
+h1{font-size:30px;font-weight:800;letter-spacing:.5px}
+.sub{color:var(--soft);font-size:13px;margin-top:3px}
+.row{display:flex;align-items:center;gap:10px}
+.spacer{flex:1}
+.sec-title{font-size:16px;font-weight:800;margin:4px 0 10px;display:flex;align-items:center}
+.sec-title .trail{margin-left:auto;font-size:12px;color:var(--soft);font-weight:500}
+/* ring card */
+.ring-card{display:flex;gap:18px;align-items:center}
+.ring-wrap{position:relative;width:132px;height:132px;flex:none}
+.ring-wrap svg{transform:rotate(-90deg)}
+.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.ring-big{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums}
+.ring-small{font-size:11px;color:var(--soft);margin-top:2px}
+.info-line{font-size:12px;color:var(--soft);margin-top:6px}
+.info-line b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.info-title{font-size:17px;font-weight:800}
+/* big button */
+.big-btn{width:100%;height:62px;border:none;border-radius:22px;color:#fff;font-size:19px;font-weight:800;
+  display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;margin-bottom:14px;
+  background:linear-gradient(90deg,var(--feed),var(--berry));box-shadow:0 6px 16px color-mix(in srgb,var(--feed) 40%,transparent);
+  transition:transform .12s, filter .2s;font-family:inherit}
+.big-btn:active{transform:scale(.97);filter:brightness(1.08)}
+.big-btn.stop{background:linear-gradient(90deg,var(--teal),var(--sky));box-shadow:0 6px 16px color-mix(in srgb,var(--teal) 40%,transparent)}
+/* quick tiles */
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.tile{border:none;border-radius:18px;padding:12px 4px;display:flex;flex-direction:column;align-items:center;gap:6px;
+  cursor:pointer;background:color-mix(in srgb,var(--tint) 8%,var(--card));font-family:inherit;transition:transform .12s;position:relative}
+.tile:active{transform:scale(.94)}
+.tile .ic{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:color-mix(in srgb,var(--tint) 16%,transparent);color:var(--tint);font-size:20px}
+.tile .t{font-size:13px;font-weight:700;color:var(--ink)}
+.tile .s{font-size:10px;color:var(--soft);white-space:nowrap}
+.tile.done{background:color-mix(in srgb,var(--tint) 16%,var(--card))}
+.tile.done .s{color:var(--success);font-weight:700}
+.tile .badge{position:absolute;top:6px;right:calc(50% - 26px);width:16px;height:16px;border-radius:50%;
+  background:var(--success);color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;font-weight:800}
+/* strip */
+.strip{display:flex;text-align:center}
+.strip>div{flex:1}
+.strip .v{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.strip .l{font-size:11px;color:var(--soft);margin-top:2px}
+.strip .div{width:1px;background:var(--track);margin:6px 0;flex:none}
+/* timeline */
+.tl-row{display:flex;align-items:center;gap:12px;padding:9px 0;cursor:pointer;border-bottom:1px solid color-mix(in srgb,var(--track) 55%,transparent)}
+.tl-row:last-child{border-bottom:none}
+.tl-ic{width:36px;height:36px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:15px;
+  background:color-mix(in srgb,var(--tint) 14%,transparent);color:var(--tint)}
+.tl-t{font-size:14px;font-weight:700}
+.tl-s{font-size:11px;color:var(--soft);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}
+.tl-time{margin-left:auto;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums;flex:none}
+.empty{text-align:center;padding:28px 0;color:var(--soft);font-size:13px}
+.empty .e-ic{font-size:30px;opacity:.5;display:block;margin-bottom:8px}
+/* tab bar */
+#tabs{position:fixed;left:0;right:0;bottom:0;height:calc(64px + env(safe-area-inset-bottom));z-index:10;
+  padding-bottom:env(safe-area-inset-bottom);display:flex;background:color-mix(in srgb,var(--card) 92%,transparent);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid color-mix(in srgb,var(--track) 60%,transparent)}
+#tabs button{flex:1;border:none;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  color:var(--soft);font-size:10px;font-weight:600;cursor:pointer;font-family:inherit;transition:color .2s}
+#tabs button .ti{font-size:21px;line-height:1;transition:transform .2s}
+#tabs button.on{color:var(--feed)}
+#tabs button.on .ti{transform:translateY(-2px) scale(1.12)}
+/* modal sheet */
+#modal-root{position:fixed;inset:0;z-index:50;display:none}
+#modal-root.open{display:block}
+.scrim{position:absolute;inset:0;background:rgba(20,10,5,.45);backdrop-filter:blur(3px);animation:fade .2s}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:92%;overflow-y:auto;background:var(--bg);
+  border-radius:26px 26px 0 0;padding:14px 18px calc(20px + env(safe-area-inset-bottom));animation:up .28s cubic-bezier(.2,.9,.3,1)}
+.sheet::-webkit-scrollbar{width:5px}
+.sheet::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--feed) 35%,var(--track));border-radius:3px}
+@keyframes fade{from{opacity:0}}
+@keyframes up{from{transform:translateY(60px);opacity:0}}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--track);margin:0 auto 12px}
+.sheet h2{font-size:18px;font-weight:800;text-align:center;margin-bottom:14px}
+.f-sec{background:var(--card);border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+.f-label{font-size:13px;font-weight:700;color:var(--soft);margin-bottom:10px}
+.f-row{display:flex;align-items:center;gap:10px;padding:8px 0}
+.f-row label{font-size:14px;font-weight:600;flex:none}
+.f-row .spacer{flex:1}
+input[type="text"],input[type="number"],input[type="datetime-local"],input[type="date"],textarea,select{
+  width:100%;border:1.5px solid var(--track);border-radius:12px;background:var(--bg);color:var(--ink);
+  padding:10px 12px;font-size:15px;font-family:inherit;outline:none;transition:border-color .2s}
+input:focus,textarea:focus,select:focus{border-color:var(--feed)}
+input[type="datetime-local"],input[type="date"]{font-variant-numeric:tabular-nums}
+textarea{resize:none;min-height:56px}
+.hl-row{display:flex;gap:10px;margin-bottom:12px}
+.hl{flex:1;text-align:center;border-radius:14px;padding:12px 4px;background:color-mix(in srgb,var(--tint) 10%,var(--card))}
+.hl .v{font-size:17px;font-weight:800;color:var(--tint);font-variant-numeric:tabular-nums}
+.hl .l{font-size:10px;color:var(--soft);margin-top:3px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:none;border-radius:999px;padding:8px 15px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;
+  background:color-mix(in srgb,var(--tint,var(--feed)) 10%,transparent);color:var(--tint,var(--feed));transition:all .15s}
+.chip.on{background:var(--tint,var(--feed));color:#fff}
+.chip:active{transform:scale(.93)}
+.stepper{display:flex;align-items:center;gap:12px}
+.stepper button{width:38px;height:38px;border-radius:12px;border:none;font-size:19px;font-weight:800;cursor:pointer;
+  background:color-mix(in srgb,var(--feed) 12%,transparent);color:var(--feed);font-family:inherit}
+.stepper button:active{transform:scale(.92)}
+.stepper .sv{font-size:18px;font-weight:800;min-width:74px;text-align:center;font-variant-numeric:tabular-nums}
+.btn{width:100%;border:none;border-radius:16px;padding:15px;font-size:16px;font-weight:800;cursor:pointer;font-family:inherit;
+  background:linear-gradient(90deg,var(--feed),var(--berry));color:#fff;transition:transform .12s;margin-top:4px}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:color-mix(in srgb,var(--feed) 10%,transparent);color:var(--feed)}
+.btn.danger{background:color-mix(in srgb,var(--danger) 12%,transparent);color:var(--danger)}
+.btn.small{padding:10px;font-size:14px;border-radius:12px}
+.btn-row{display:flex;gap:10px}
+.btn-row .btn{flex:1}
+.link-btn{border:none;background:none;color:var(--feed);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;padding:6px}
+/* color grid */
+.color-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.color-cell{border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;font-family:inherit;padding:6px 0}
+.color-dot{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:800;
+  border:2.5px solid transparent;transition:border-color .15s, transform .15s}
+.color-cell.on .color-dot{border-color:var(--ink);transform:scale(1.08)}
+.color-cell .cn{font-size:11px;color:var(--ink)}
+.alert-box{display:flex;gap:8px;font-size:12px;color:var(--danger);background:color-mix(in srgb,var(--danger) 9%,transparent);
+  border-radius:12px;padding:10px 12px;margin-top:10px;line-height:1.5}
+.photo-prev{width:100%;height:180px;object-fit:cover;border-radius:14px;margin-bottom:10px}
+/* stats */
+.seg{display:flex;background:color-mix(in srgb,var(--track) 55%,var(--card));border-radius:14px;padding:4px;margin-bottom:14px}
+.seg button{flex:1;border:none;background:none;padding:9px;border-radius:11px;font-size:14px;font-weight:700;color:var(--soft);cursor:pointer;font-family:inherit;transition:all .2s}
+.seg button.on{background:var(--card);color:var(--feed);box-shadow:var(--shadow)}
+.nav-row{display:flex;align-items:center;justify-content:space-between}
+.nav-row .nb{border:none;background:color-mix(in srgb,var(--feed) 12%,transparent);color:var(--feed);width:36px;height:36px;border-radius:50%;font-size:16px;cursor:pointer}
+.nav-row .nb:disabled{opacity:.3}
+.nav-title{font-size:16px;font-weight:800;text-align:center}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.stat-card{background:var(--card);border-radius:20px;padding:14px;box-shadow:var(--shadow)}
+.stat-card .si{font-size:16px;color:var(--tint)}
+.stat-card .sv{font-size:21px;font-weight:800;margin-top:6px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.stat-card .sl{font-size:11px;color:var(--soft);margin-top:2px}
+.chart-box svg{width:100%;height:auto;display:block}
+.care-row{margin-bottom:12px}
+.care-row .cr-top{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;margin-bottom:6px}
+.care-row .cr-v{margin-left:auto;color:var(--tint);font-weight:800;font-variant-numeric:tabular-nums}
+.pbar{height:6px;border-radius:3px;background:var(--track);overflow:hidden}
+.pbar>i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--tint),color-mix(in srgb,var(--tint) 60%,#fff))}
+/* vaccine */
+.vax-plan{margin-bottom:12px}
+.vax-head{display:flex;align-items:center;font-size:15px;font-weight:800;margin-bottom:6px}
+.vax-tag{margin-left:auto;font-size:10px;font-weight:700;padding:3px 9px;border-radius:999px}
+.dose-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid color-mix(in srgb,var(--track) 50%,transparent)}
+.dose-row .dn{font-size:13px;font-weight:700}
+.dose-row .dm{font-size:11px;color:var(--soft)}
+.dose-done{border:none;background:none;color:var(--success);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;margin-left:auto}
+.dose-go{border:none;background:var(--violet);color:#fff;font-size:12px;font-weight:700;padding:7px 13px;border-radius:999px;cursor:pointer;font-family:inherit;margin-left:auto}
+.dose-wait{margin-left:auto;font-size:11px;color:var(--soft);opacity:.7}
+/* history */
+.filter-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}
+.filter-row::-webkit-scrollbar{display:none}
+.day-head{font-size:13px;font-weight:800;color:var(--soft);margin:14px 0 6px}
+/* settings */
+.set-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid color-mix(in srgb,var(--track) 50%,transparent)}
+.set-row:last-child{border-bottom:none}
+.set-row .sn{font-size:14px;font-weight:600}
+.set-row .sv2{margin-left:auto;color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums}
+.switch{position:relative;width:48px;height:28px;flex:none;border:none;border-radius:999px;background:var(--track);cursor:pointer;transition:background .2s;margin-left:auto}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.switch.on{background:var(--success)}
+.switch.on::after{left:23px}
+.mini-btn{border:none;background:color-mix(in srgb,var(--feed) 12%,transparent);color:var(--feed);border-radius:10px;padding:7px 13px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+.del-x{border:none;background:none;color:var(--danger);font-size:17px;cursor:pointer;padding:4px}
+/* toast */
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);z-index:80;
+  background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 18px;font-size:14px;font-weight:600;display:flex;gap:14px;align-items:center;
+  opacity:0;pointer-events:none;transition:all .25s;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:88vw}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+#toast button{border:none;background:none;color:var(--amber);font-weight:800;font-size:14px;cursor:pointer;font-family:inherit}
+.install-tip{display:flex;gap:10px;align-items:center;font-size:12px;color:var(--soft);line-height:1.5}
+.install-tip .x{margin-left:auto;border:none;background:none;color:var(--soft);font-size:16px;cursor:pointer;flex:none}
+.head-row{display:flex;align-items:flex-start;margin-bottom:14px}
+.plus-btn{border:none;background:color-mix(in srgb,var(--feed) 12%,var(--card));color:var(--feed);width:42px;height:42px;border-radius:50%;font-size:22px;font-weight:700;cursor:pointer;box-shadow:var(--shadow);flex:none}
+.note{font-size:11px;color:var(--soft);line-height:1.6}
+@media (min-width:600px){#view{padding:20px max(20px,calc(50% - 260px)) 30px}.sheet{left:50%;transform:translateX(-50%);max-width:520px;border-radius:26px;bottom:20px}}
+</style>
+</head>
+<body>
+<main id="view"></main>
+<nav id="tabs"></nav>
+<div id="modal-root"></div>
+<div id="toast"></div>
+<input type="file" id="file-import" accept=".json" style="display:none">
+<script>
+"use strict";
+/* ================= 数据层 ================= */
+const LS_KEY = "naiya.db.v1";
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : "id-" + Date.now() + "-" + Math.random().toString(36).slice(2));
+const defaultDB = () => ({
+  settings: { babyName: "小奶芽", birthday: Date.now(), intervalMin: 180, presets: [60, 90, 120, 150, 180],
+              defaultPrepared: 150, theme: "system", notify: false, onboarded: false, installTip: true },
+  feeds: [], poops: [], cares: [], vaccines: []
+});
+let DB = defaultDB();
+try { const raw = localStorage.getItem(LS_KEY); if (raw) DB = Object.assign(defaultDB(), JSON.parse(raw)); } catch (e) {}
+const save = () => localStorage.setItem(LS_KEY, JSON.stringify(DB));
+
+const idb = {
+  db: null,
+  open() { return new Promise((res, rej) => {
+    const r = indexedDB.open("naiya-photos", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("photos");
+    r.onsuccess = () => { idb.db = r.result; res(); };
+    r.onerror = () => rej(r.error);
+  }); },
+  tx(mode) { return idb.db.transaction("photos", mode).objectStore("photos"); },
+  put(id, val) { return new Promise((res, rej) => { const q = idb.tx("readwrite").put(val, id); q.onsuccess = res; q.onerror = () => rej(q.error); }); },
+  get(id) { return new Promise((res, rej) => { const q = idb.tx("readonly").get(id); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); },
+  del(id) { return new Promise((res) => { const q = idb.tx("readwrite").delete(id); q.onsuccess = res; q.onerror = res; }); }
+};
+
+/* ================= 工具 ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pad = n => String(n).padStart(2, "0");
+const hm = ts => { const d = new Date(ts); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+const dayKey = ts => { const d = new Date(ts); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
+const dayLabel = ts => { const d = new Date(ts); const w = "日一二三四五六"[d.getDay()]; return (d.getMonth() + 1) + "月" + d.getDate() + "日 周" + w; };
+const shortDay = ts => { const d = new Date(ts); return (d.getMonth() + 1) + "月" + d.getDate() + "日"; };
+const monthLabel = ts => { const d = new Date(ts); return d.getFullYear() + "年" + (d.getMonth() + 1) + "月"; };
+const durText = min => { const m = Math.round(min); if (m < 60) return m + "分钟"; const r = m % 60; return r ? Math.floor(m / 60) + "小时" + r + "分" : Math.floor(m / 60) + "小时"; };
+const cdText = sec => { const s = Math.max(0, Math.floor(sec)); return Math.floor(s / 3600) + ":" + pad(Math.floor(s % 3600 / 60)) + ":" + pad(s % 60); };
+const elText = sec => { const s = Math.max(0, Math.floor(sec)); return pad(Math.floor(s / 60)) + ":" + pad(s % 60); };
+const money = v => v === Math.round(v) ? "¥" + Math.round(v) : "¥" + v.toFixed(2);
+const ageText = () => {
+  const b = new Date(DB.settings.birthday), n = new Date();
+  let months = (n.getFullYear() - b.getFullYear()) * 12 + n.getMonth() - b.getMonth();
+  if (n.getDate() < b.getDate()) months--;
+  const anchor = new Date(b); anchor.setMonth(b.getMonth() + months);
+  const days = Math.max(0, Math.floor((n - anchor) / 86400000));
+  return months <= 0 ? "出生 " + Math.max(0, Math.floor((n - b) / 86400000)) + " 天" : months + "个月" + days + "天";
+};
+const daysSince = ts => Math.floor((new Date(dayKey(Date.now())) - new Date(dayKey(ts))) / 86400000);
+const dtVal = ts => { const d = new Date(ts); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+const dtParse = v => new Date(v).getTime();
+const isToday = ts => dayKey(ts) === dayKey(Date.now());
+const feedDur = f => f.end ? Math.max(0, (f.end - f.start) / 60000) : 0;
+const feedRemain = f => Math.max(0, f.prepared - f.consumed);
+const feedDate = f => f.end || f.start;
+
+const POOP_COLORS = [
+  { n: "金黄", c: "#E8B830" }, { n: "黄色", c: "#F2D048" }, { n: "绿色", c: "#7BA05B" }, { n: "棕色", c: "#8B5A2B" },
+  { n: "黑色", c: "#3A3A3A", alert: "黑色便便可能与铁剂有关，也可能提示消化道出血，若持续请就医。" },
+  { n: "灰白色", c: "#D9CFC0", alert: "灰白色便便可能提示胆道问题，建议尽快咨询医生。" },
+  { n: "带血丝", c: "#B03A2E", alert: "便中带血丝可能与肛裂或过敏有关，建议咨询医生。" }
+];
+const POOP_TEXTURES = ["稀水样", "糊状", "软成形", "干硬", "奶瓣"];
+const FEED_TAGS = ["吐奶", "呛奶", "拒奶", "睡着喝", "拍嗝顺利", "剩奶多"];
+const CARE_KINDS = {
+  ad: { title: "补AD", icon: "💊", tint: "var(--amber)" },
+  bath: { title: "洗澡", icon: "🛁", tint: "var(--teal)" },
+  hair: { title: "洗头", icon: "🚿", tint: "var(--sky)" }
+};
+const VAX_SITES = ["左上臂", "右上臂", "左大腿", "右大腿", "口服"];
+const VAX_PLANS = [
+  { name: "乙肝疫苗", paid: false, doses: [[0, "第1剂"], [1, "第2剂"], [6, "第3剂"]] },
+  { name: "卡介苗", paid: false, doses: [[0, "唯一剂"]] },
+  { name: "脊灰疫苗", paid: false, doses: [[2, "第1剂"], [3, "第2剂"], [4, "第3剂"], [48, "加强剂"]] },
+  { name: "百白破疫苗", paid: false, doses: [[3, "第1剂"], [4, "第2剂"], [5, "第3剂"], [18, "加强剂"]] },
+  { name: "麻腮风疫苗", paid: false, doses: [[8, "第1剂"], [18, "第2剂"]] },
+  { name: "乙脑减毒活疫苗", paid: false, doses: [[8, "第1剂"], [24, "第2剂"]] },
+  { name: "A群流脑多糖疫苗", paid: false, doses: [[6, "第1剂"], [9, "第2剂"]] },
+  { name: "A+C群流脑多糖疫苗", paid: false, doses: [[36, "第1剂"], [72, "第2剂"]] },
+  { name: "甲肝减毒活疫苗", paid: false, doses: [[18, "唯一剂"]] },
+  { name: "白破疫苗", paid: false, doses: [[72, "唯一剂"]] },
+  { name: "13价肺炎球菌疫苗", paid: true, doses: [[2, "第1剂"], [4, "第2剂"], [6, "第3剂"], [12, "加强剂"]] },
+  { name: "五价轮状病毒疫苗", paid: true, doses: [[2, "第1剂"], [3, "第2剂"], [4, "第3剂"]] },
+  { name: "EV71手足口疫苗", paid: true, doses: [[6, "第1剂"], [7, "第2剂"]] },
+  { name: "水痘疫苗", paid: true, doses: [[12, "第1剂"], [48, "第2剂"]] },
+  { name: "流感疫苗", paid: true, doses: [[6, "每年1剂"]] }
+];
+
+/* ================= 全局 UI 状态 ================= */
+const A = {
+  tab: "home", period: "day", anchor: Date.now(), filter: "全部",
+  modal: null, tmp: {}, undo: null, notifiedFor: 0, photoCache: {}
+};
+
+/* ================= 主题 ================= */
+function applyTheme() {
+  const t = DB.settings.theme;
+  const dark = t === "dark" || (t === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "";
+  $('meta[name="theme-color"]').content = dark ? "#171310" : "#FFF6EC";
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
+
+/* ================= 渲染框架 ================= */
+const TABS = [
+  ["home", "记录", "🍼"], ["stats", "汇总", "📊"], ["vaccine", "疫苗", "💉"],
+  ["history", "历史", "🕘"], ["settings", "设置", "⚙️"]
+];
+function renderTabs() {
+  $("#tabs").innerHTML = TABS.map(([k, label, icon]) =>
+    `<button class="${A.tab === k ? "on" : ""}" onclick="A.go('${k}')"><span class="ti">${icon}</span>${label}</button>`).join("");
+}
+A.go = t => { A.tab = t; renderTabs(); render(); $("#view").scrollTop = 0; };
+function render() {
+  applyTheme();
+  const v = $("#view");
+  if (A.tab === "home") v.innerHTML = vHome();
+  else if (A.tab === "stats") v.innerHTML = vStats();
+  else if (A.tab === "vaccine") v.innerHTML = vVaccine();
+  else if (A.tab === "history") v.innerHTML = vHistory();
+  else v.innerHTML = vSettings();
+  tick();
+}
+
+/* ================= 首页 ================= */
+const activeFeed = () => DB.feeds.find(f => !f.end);
+const lastFinished = () => DB.feeds.filter(f => f.end).sort((a, b) => b.end - a.end)[0];
+const nextFeedTs = () => { const l = lastFinished(); return l ? l.end + DB.settings.intervalMin * 60000 : null; };
+const careDoneToday = k => DB.cares.some(c => c.kind === k && isToday(c.time));
+
+function vHome() {
+  const s = DB.settings;
+  const todayFeeds = DB.feeds.filter(f => f.end && isToday(feedDate(f)));
+  const todayML = todayFeeds.reduce((a, f) => a + f.consumed, 0);
+  const todayPoop = DB.poops.filter(p => isToday(p.time)).length;
+  const items = todayItems();
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const standalone = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+  return `
+  <div class="head-row">
+    <div><h1>${esc(s.babyName)}</h1><div class="sub">${ageText()} · ${dayLabel(Date.now())}</div></div>
+    <div class="spacer"></div>
+    <button class="plus-btn" onclick="A.backfillMenu()" title="补记">＋</button>
+  </div>
+  ${ios && !standalone && s.installTip ? `<div class="card install-tip"><span>📲</span><span>点 Safari 底部 <b>分享按钮 → 添加到主屏幕</b>，即可像 App 一样全屏使用，数据只存本机。</span><button class="x" onclick="DB.settings.installTip=false;save();render()">✕</button></div>` : ""}
+  <div class="card ring-card">
+    <div class="ring-wrap">
+      <svg width="132" height="132" viewBox="0 0 132 132">
+        <defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" id="rg1" stop-color="#FF6B4A"/><stop offset="100%" id="rg2" stop-color="#F5A623"/>
+        </linearGradient></defs>
+        <circle cx="66" cy="66" r="58" fill="none" stroke="var(--track)" stroke-width="12"/>
+        <circle id="ring-arc" cx="66" cy="66" r="58" fill="none" stroke="url(#rg)" stroke-width="12"
+          stroke-linecap="round" stroke-dasharray="364.4" stroke-dashoffset="364.4"/>
+      </svg>
+      <div class="ring-center"><div class="ring-big" id="ring-big">—</div><div class="ring-small" id="ring-small"></div></div>
+    </div>
+    <div style="flex:1;min-width:0" id="ring-info"></div>
+  </div>
+  <button class="big-btn ${activeFeed() ? "stop" : ""}" onclick="A.feedButton()">
+    <span style="font-size:22px">${activeFeed() ? "⏹" : "🍼"}</span>${activeFeed() ? "结束喂奶" : "开始喂奶"}
+  </button>
+  <div class="tiles">
+    <button class="tile" style="--tint:var(--cocoa)" onclick="A.openPoop(null)">
+      <span class="ic">💩</span><span class="t">便便</span><span class="s">今日 ${todayPoop} 次</span></button>
+    ${["ad", "bath", "hair"].map(k => {
+      const done = careDoneToday(k);
+      const sub = k === "ad" ? (done ? "已补" : "未补") : careSub(k);
+      return `<button class="tile ${done ? "done" : ""}" style="--tint:${CARE_KINDS[k].tint}" onclick="A.toggleCare('${k}')">
+        ${done ? '<span class="badge">✓</span>' : ""}<span class="ic">${CARE_KINDS[k].icon}</span>
+        <span class="t">${CARE_KINDS[k].title}</span><span class="s">${sub}</span></button>`;
+    }).join("")}
+  </div>
+  <div class="card strip">
+    <div><div class="v" style="color:var(--feed)">${todayML}</div><div class="l">今日奶量 ml</div></div>
+    <div class="div"></div>
+    <div><div class="v" style="color:var(--berry)">${todayFeeds.length}</div><div class="l">喂奶次数</div></div>
+    <div class="div"></div>
+    <div><div class="v" style="color:var(--cocoa)">${todayPoop}</div><div class="l">便便次数</div></div>
+  </div>
+  <div class="sec-title">今日记录<span class="trail">${items.length} 条</span></div>
+  <div class="card">${items.length ? items.map(tlRow).join("") :
+    '<div class="empty"><span class="e-ic">🌙</span>今天还没有记录，点上面的按钮开始吧</div>'}</div>`;
+}
+function careSub(k) {
+  if (careDoneToday(k)) return "今天已洗";
+  const last = DB.cares.filter(c => c.kind === k).sort((a, b) => b.time - a.time)[0];
+  return last ? daysSince(last.time) + " 天前" : "未记录";
+}
+function todayItems() {
+  const items = [];
+  DB.feeds.filter(f => isToday(f.start)).forEach(f => items.push({ type: "feed", o: f, ts: f.start }));
+  DB.poops.filter(p => isToday(p.time)).forEach(p => items.push({ type: "poop", o: p, ts: p.time }));
+  DB.cares.filter(c => isToday(c.time)).forEach(c => items.push({ type: "care", o: c, ts: c.time }));
+  return items.sort((a, b) => b.ts - a.ts);
+}
+function itemMeta(it) {
+  if (it.type === "feed") { const f = it.o;
+    return { icon: "🍼", tint: "var(--feed)", title: f.end ? "喂奶 " + f.consumed + " ml" : "喂奶中…",
+      sub: f.end ? durText(feedDur(f)) + "喝完" + (feedRemain(f) > 0 ? " · 剩 " + feedRemain(f) + " ml" : "") + (f.tags.length ? " · " + f.tags.join("/") : "") : "点击结束并记录奶量" }; }
+  if (it.type === "poop") { const p = it.o; const c = POOP_COLORS.find(x => x.n === p.color) || POOP_COLORS[0];
+    return { icon: "💩", tint: c.c, title: "便便", sub: p.color + " · " + p.texture + (p.photoId ? " · 有照片" : "") }; }
+  if (it.type === "care") { const c = it.o; const k = CARE_KINDS[c.kind];
+    return { icon: k.icon, tint: k.tint, title: k.title, sub: c.note || "打卡" }; }
+  const v = it.o;
+  return { icon: "💉", tint: "var(--violet)", title: v.name, sub: v.dose + " · " + money(v.cost) + (v.hospital ? " · " + v.hospital : "") };
+}
+function tlRow(it) {
+  const m = itemMeta(it);
+  return `<div class="tl-row" onclick="A.openItem('${it.type}','${it.o.id}')">
+    <span class="tl-ic" style="--tint:${m.tint}">${m.icon}</span>
+    <div style="min-width:0"><div class="tl-t">${esc(m.title)}</div><div class="tl-s">${esc(m.sub)}</div></div>
+    <span class="tl-time">${hm(it.ts)}</span></div>`;
+}
+
+/* 倒计时每秒刷新（不重绘整页） */
+function tick() {
+  if (A.tab !== "home") return;
+  const big = $("#ring-big"), small = $("#ring-small"), arc = $("#ring-arc"), info = $("#ring-info");
+  if (!big) return;
+  const now = Date.now(), act = activeFeed(), next = nextFeedTs(), C = 364.4;
+  const iv = DB.settings.intervalMin * 60000;
+  let prog = 0, c1 = "#FF6B4A", c2 = "#F5A623";
+  if (act) {
+    const el = (now - act.start) / 1000;
+    prog = Math.min(1, el / 1800); c1 = "#1FA896"; c2 = "#3E97DE";
+    big.textContent = elText(el); big.style.color = "var(--teal)"; small.textContent = "喂奶中";
+    info.innerHTML = `<div class="info-title">正在喂奶</div>
+      <div class="info-line">开始于 <b>${hm(act.start)}</b></div>
+      <div class="info-line">已冲奶 <b>${act.prepared} ml</b></div>
+      <div class="info-line" style="color:var(--teal);font-weight:700">喂完点下方按钮结束</div>`;
+  } else if (next) {
+    const last = lastFinished();
+    if (next > now) {
+      prog = Math.min(1, Math.max(0, 1 - (next - now) / iv));
+      big.textContent = cdText((next - now) / 1000); big.style.color = "var(--ink)"; small.textContent = "后喂奶";
+      info.innerHTML = `<div class="info-title">下次喂奶</div>
+        <div class="info-line">预计时间 <b>${hm(next)}</b></div>
+        <div class="info-line">上次 <b>${hm(last.end)} · ${last.consumed} ml</b></div>
+        <div class="info-line">间隔 <b>${durText(DB.settings.intervalMin)}</b></div>`;
+    } else {
+      prog = 1; c1 = "#E5484D"; c2 = "#F5A623";
+      big.textContent = "该喂奶啦"; big.style.color = "var(--danger)";
+      small.textContent = "逾期 " + durText((now - next) / 60000);
+      info.innerHTML = `<div class="info-title" style="color:var(--danger)">到喂奶时间了</div>
+        <div class="info-line">预计时间 <b>${hm(next)}</b></div>
+        <div class="info-line">上次 <b>${hm(last.end)} · ${last.consumed} ml</b></div>`;
+      maybeNotify(next);
+    }
+  } else {
+    big.textContent = "🍼"; big.style.color = "var(--feed)"; small.textContent = "等待第一顿";
+    info.innerHTML = `<div class="info-title">还没有喂奶记录</div>
+      <div class="info-line">点下方大按钮开始计时，喂完再点一下，时长自动算好。</div>`;
+  }
+  arc.style.strokeDashoffset = C * (1 - prog);
+  $("#rg1").setAttribute("stop-color", c1); $("#rg2").setAttribute("stop-color", c2);
+}
+function maybeNotify(next) {
+  if (!DB.settings.notify || A.notifiedFor === next) return;
+  A.notifiedFor = next;
+  toast("⏰ 到喂奶时间啦");
+  if ("Notification" in window && Notification.permission === "granted") {
+    try { new Notification("该喂奶啦", { body: "宝宝到喂奶时间了，点开一键记录。", icon: "icon.png" }); } catch (e) {}
+  }
+}
+
+/* ================= 喂奶 ================= */
+A.feedButton = () => {
+  const act = activeFeed();
+  if (act) { act.end = Date.now(); save(); A.openFeed(act.id); }
+  else {
+    DB.feeds.push({ id: uid(), start: Date.now(), end: null, prepared: DB.settings.defaultPrepared,
+      consumed: DB.settings.defaultPrepared, tags: [], note: "" });
+    save();
+  }
+  render();
+};
+A.backfillMenu = () => openModal(`
+  <div class="grab"></div><h2>补记</h2>
+  <button class="btn ghost" onclick="A.openFeed(null)">🍼 补记喂奶</button>
+  <div style="height:10px"></div>
+  <button class="btn ghost" onclick="A.openPoop(null)">💩 补记便便</button>
+  <div style="height:10px"></div>
+  <button class="btn danger" onclick="closeModal()">取消</button>`);
+A.openItem = (type, id) => {
+  if (type === "feed") { const f = DB.feeds.find(x => x.id === id); if (f && !f.end) { f.end = Date.now(); save(); } A.openFeed(id); }
+  else if (type === "poop") A.openPoop(id);
+  else if (type === "care") A.openCare(id);
+  else A.openVax(id);
+};
+A.openFeed = id => {
+  const isNew = !id;
+  const f = isNew ? { id: uid(), start: Date.now() - 900000, end: Date.now(), prepared: DB.settings.defaultPrepared,
+    consumed: DB.settings.defaultPrepared, tags: [], note: "" } : DB.feeds.find(x => x.id === id);
+  if (!f) return;
+  A.tmp = { feed: f, isNew };
+  openModal(`
+  <div class="grab"></div><h2>${isNew ? "补记喂奶" : "喂奶记录"}</h2>
+  <div class="hl-row">
+    <div class="hl" style="--tint:var(--feed)"><div class="v" id="hl-c">${f.consumed} ml</div><div class="l">喝掉</div></div>
+    <div class="hl" style="--tint:var(--teal)"><div class="v" id="hl-d">${durText(feedDur(f))}</div><div class="l">用时</div></div>
+    <div class="hl" style="--tint:var(--amber)"><div class="v" id="hl-r">${feedRemain(f)} ml</div><div class="l">瓶中剩余</div></div>
+  </div>
+  <div class="f-sec"><div class="f-label">时间</div>
+    <div class="f-row"><label>开始喝</label><div class="spacer"></div><input type="datetime-local" id="f-start" value="${dtVal(f.start)}" style="width:auto" onchange="A.feedCalc()"></div>
+    <div class="f-row"><label>喝完</label><div class="spacer"></div><input type="datetime-local" id="f-end" value="${dtVal(f.end || Date.now())}" style="width:auto" onchange="A.feedCalc()"></div>
+  </div>
+  <div class="f-sec"><div class="f-label">喝掉了多少</div>
+    <div class="chips" id="f-presets">${DB.settings.presets.map(p =>
+      `<button class="chip ${f.consumed === p ? "on" : ""}" onclick="A.setConsumed(${p})">${p}</button>`).join("")}</div>
+    <div class="f-row"><div class="stepper">
+      <button onclick="A.bumpConsumed(-10)">−</button><span class="sv" id="f-cv">${f.consumed} ml</span><button onclick="A.bumpConsumed(10)">＋</button>
+    </div><div class="spacer"></div><button class="link-btn" onclick="A.setConsumed(A.tmp.feed.prepared)">全部喝完了</button></div>
+  </div>
+  <div class="f-sec"><div class="f-label">一共冲了多少</div>
+    <div class="f-row"><div class="stepper">
+      <button onclick="A.bumpPrepared(-10)">−</button><span class="sv" id="f-pv">${f.prepared} ml</span><button onclick="A.bumpPrepared(10)">＋</button>
+    </div></div>
+  </div>
+  <div class="f-sec"><div class="f-label">快捷标签</div>
+    <div class="chips">${FEED_TAGS.map(t =>
+      `<button class="chip ${f.tags.includes(t) ? "on" : ""}" data-tag="${t}" onclick="A.toggleTag(this,'${t}')">${t}</button>`).join("")}</div>
+  </div>
+  <div class="f-sec"><div class="f-label">备注</div>
+    <textarea id="f-note" placeholder="想记点什么…（可选）">${esc(f.note)}</textarea></div>
+  <div class="btn-row">
+    ${isNew ? "" : '<button class="btn danger" onclick="A.delFeed()">删除</button>'}
+    <button class="btn" onclick="A.saveFeed()">保存</button>
+  </div>`);
+};
+A.feedCalc = () => {
+  const f = A.tmp.feed;
+  const st = dtParse($("#f-start").value), en = dtParse($("#f-end").value);
+  $("#hl-d").textContent = durText(Math.max(0, (en - st) / 60000));
+};
+A.refreshFeedHL = () => {
+  const f = A.tmp.feed;
+  $("#hl-c").textContent = f.consumed + " ml"; $("#f-cv").textContent = f.consumed + " ml";
+  $("#hl-r").textContent = Math.max(0, f.prepared - f.consumed) + " ml"; $("#f-pv").textContent = f.prepared + " ml";
+  document.querySelectorAll("#f-presets .chip").forEach(c => c.classList.toggle("on", +c.textContent === f.consumed));
+};
+A.setConsumed = v => { A.tmp.feed.consumed = v; A.refreshFeedHL(); };
+A.bumpConsumed = d => { A.tmp.feed.consumed = Math.min(600, Math.max(0, A.tmp.feed.consumed + d)); A.refreshFeedHL(); };
+A.bumpPrepared = d => { A.tmp.feed.prepared = Math.min(600, Math.max(0, A.tmp.feed.prepared + d)); A.refreshFeedHL(); };
+A.toggleTag = (btn, t) => { const f = A.tmp.feed; const i = f.tags.indexOf(t); i >= 0 ? f.tags.splice(i, 1) : f.tags.push(t); btn.classList.toggle("on"); };
+A.saveFeed = () => {
+  const f = A.tmp.feed;
+  f.start = dtParse($("#f-start").value); f.end = dtParse($("#f-end").value);
+  if (f.end < f.start) f.end = f.start;
+  f.consumed = Math.min(f.consumed, f.prepared);
+  f.note = $("#f-note").value.trim();
+  if (A.tmp.isNew) DB.feeds.push(f);
+  save(); closeModal(); render(); toast("🍼 已保存");
+};
+A.delFeed = () => confirmBox("删除这条喂奶记录？", () => deleteWithUndo("feed", A.tmp.feed.id));
+
+/* ================= 便便 ================= */
+A.openPoop = id => {
+  const isNew = !id;
+  const p = isNew ? { id: uid(), time: Date.now(), color: "金黄", texture: "糊状", note: "", photoId: null }
+                  : DB.poops.find(x => x.id === id);
+  if (!p) return;
+  A.tmp = { poop: p, isNew, photo: null };
+  openModal(`
+  <div class="grab"></div><h2>${isNew ? "记一次便便" : "便便记录"}</h2>
+  <div class="f-sec"><div class="f-label">时间</div>
+    <input type="datetime-local" id="p-time" value="${dtVal(p.time)}"></div>
+  <div class="f-sec"><div class="f-label">颜色</div>
+    <div class="color-grid">${POOP_COLORS.map(c =>
+      `<button class="color-cell ${p.color === c.n ? "on" : ""}" data-c="${c.n}" onclick="A.pickColor('${c.n}')">
+        <span class="color-dot" style="background:${c.c}">${p.color === c.n ? "✓" : ""}</span><span class="cn">${c.n}</span></button>`).join("")}</div>
+    <div id="p-alert">${colorAlert(p.color)}</div>
+  </div>
+  <div class="f-sec"><div class="f-label">性状</div>
+    <div class="chips" style="--tint:var(--cocoa)">${POOP_TEXTURES.map(t =>
+      `<button class="chip ${p.texture === t ? "on" : ""}" data-t="${t}" onclick="A.pickTexture('${t}')">${t}</button>`).join("")}</div>
+  </div>
+  <div class="f-sec"><div class="f-label">照片（只存本机）</div>
+    <div id="p-photo"></div>
+    <div class="btn-row">
+      <button class="btn ghost small" onclick="$('#p-cam').click()">📷 拍一张</button>
+      <button class="btn ghost small" onclick="$('#p-lib').click()">🖼 从相册选</button>
+    </div>
+    <input type="file" id="p-cam" accept="image/*" capture="environment" style="display:none" onchange="A.pickPhoto(this)">
+    <input type="file" id="p-lib" accept="image/*" style="display:none" onchange="A.pickPhoto(this)">
+  </div>
+  <div class="f-sec"><div class="f-label">备注</div>
+    <textarea id="p-note" placeholder="气味、量多量少…（可选）">${esc(p.note)}</textarea></div>
+  <div class="btn-row">
+    ${isNew ? "" : '<button class="btn danger" onclick="A.delPoop()">删除</button>'}
+    <button class="btn" onclick="A.savePoop()">保存</button>
+  </div>`);
+  if (p.photoId) idb.get(p.photoId).then(d => { if (d && A.tmp.poop === p) { A.tmp.photo = d; paintPhoto(); } });
+};
+function colorAlert(n) {
+  const c = POOP_COLORS.find(x => x.n === n);
+  return c && c.alert ? `<div class="alert-box"><span>⚠️</span><span>${c.alert}</span></div>` : "";
+}
+A.pickColor = n => {
+  A.tmp.poop.color = n;
+  document.querySelectorAll(".color-cell").forEach(el => {
+    const on = el.dataset.c === n;
+    el.classList.toggle("on", on); el.querySelector(".color-dot").textContent = on ? "✓" : "";
+  });
+  $("#p-alert").innerHTML = colorAlert(n);
+};
+A.pickTexture = t => {
+  A.tmp.poop.texture = t;
+  document.querySelectorAll("[data-t]").forEach(el => el.classList.toggle("on", el.dataset.t === t));
+};
+A.pickPhoto = input => {
+  const file = input.files[0]; if (!file) return;
+  const img = new Image();
+  img.onload = () => {
+    const scale = Math.min(1, 1280 / Math.max(img.width, img.height));
+    const cv = document.createElement("canvas");
+    cv.width = Math.round(img.width * scale); cv.height = Math.round(img.height * scale);
+    cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+    A.tmp.photo = cv.toDataURL("image/jpeg", 0.82);
+    URL.revokeObjectURL(img.src); paintPhoto();
+  };
+  img.src = URL.createObjectURL(file);
+  input.value = "";
+};
+function paintPhoto() {
+  $("#p-photo").innerHTML = A.tmp.photo ?
+    `<img class="photo-prev" src="${A.tmp.photo}"><button class="link-btn" style="color:var(--danger)" onclick="A.tmp.photo=null;A.tmp.poop.photoId=null;paintPhoto()">移除照片</button>` : "";
+}
+A.savePoop = async () => {
+  const p = A.tmp.poop;
+  p.time = dtParse($("#p-time").value); p.note = $("#p-note").value.trim();
+  if (A.tmp.photo) { const pid = uid(); await idb.put(pid, A.tmp.photo); if (p.photoId) await idb.del(p.photoId); p.photoId = pid; }
+  else if (p.photoId) { await idb.del(p.photoId); p.photoId = null; }
+  if (A.tmp.isNew) DB.poops.push(p);
+  save(); closeModal(); render(); toast("💩 已保存");
+};
+A.delPoop = () => confirmBox("删除这条便便记录？照片也会一并删除。", () => deleteWithUndo("poop", A.tmp.poop.id));
+
+/* ================= 护理打卡 ================= */
+A.toggleCare = k => {
+  if (careDoneToday(k)) {
+    confirmBox("今天已记录" + CARE_KINDS[k].title + "，要撤销吗？", () => {
+      DB.cares = DB.cares.filter(c => !(c.kind === k && isToday(c.time))); save(); render(); toast("已撤销");
+    });
+  } else { DB.cares.push({ id: uid(), kind: k, time: Date.now(), note: "" }); save(); render(); toast(CARE_KINDS[k].icon + " 已打卡"); }
+};
+A.openCare = id => {
+  const c = DB.cares.find(x => x.id === id); if (!c) return;
+  A.tmp = { care: c };
+  openModal(`
+  <div class="grab"></div><h2>编辑打卡 · ${CARE_KINDS[c.kind].title}</h2>
+  <div class="f-sec"><div class="f-label">时间</div><input type="datetime-local" id="c-time" value="${dtVal(c.time)}"></div>
+  <div class="f-sec"><div class="f-label">备注</div><textarea id="c-note">${esc(c.note)}</textarea></div>
+  <div class="btn-row">
+    <button class="btn danger" onclick="A.delCare()">删除</button>
+    <button class="btn" onclick="A.saveCare()">保存</button>
+  </div>`);
+};
+A.saveCare = () => { const c = A.tmp.care; c.time = dtParse($("#c-time").value); c.note = $("#c-note").value.trim(); save(); closeModal(); render(); };
+A.delCare = () => confirmBox("删除这条打卡？", () => deleteWithUndo("care", A.tmp.care.id));
+
+/* ================= 汇总 ================= */
+function periodRange() {
+  const a = new Date(A.anchor);
+  if (A.period === "day") { const s = new Date(a.getFullYear(), a.getMonth(), a.getDate()); return [s.getTime(), s.getTime() + 86400000]; }
+  if (A.period === "week") { const d = new Date(a.getFullYear(), a.getMonth(), a.getDate()); const dow = (d.getDay() + 6) % 7; d.setDate(d.getDate() - dow); return [d.getTime(), d.getTime() + 7 * 86400000]; }
+  const s = new Date(a.getFullYear(), a.getMonth(), 1); const e = new Date(a.getFullYear(), a.getMonth() + 1, 1);
+  return [s.getTime(), e.getTime()];
+}
+function summarize() {
+  const [st, en] = periodRange();
+  const fs = DB.feeds.filter(f => f.end && feedDate(f) >= st && feedDate(f) < en);
+  const ps = DB.poops.filter(p => p.time >= st && p.time < en);
+  const cs = DB.cares.filter(c => c.time >= st && c.time < en);
+  const vs = DB.vaccines.filter(v => v.date >= st && v.date < en);
+  const sorted = [...fs].sort((a, b) => a.start - b.start);
+  let avgInt = 0;
+  if (sorted.length >= 2) { let sum = 0; for (let i = 1; i < sorted.length; i++) sum += sorted[i].start - sorted[i - 1].start; avgInt = sum / (sorted.length - 1) / 60000; }
+  const days = []; let d = new Date(st);
+  while (d.getTime() < en) {
+    const ds = d.getTime(), de = ds + 86400000;
+    days.push({ date: ds,
+      ml: fs.filter(f => feedDate(f) >= ds && feedDate(f) < de).reduce((a, f) => a + f.consumed, 0),
+      poop: ps.filter(p => p.time >= ds && p.time < de).length });
+    d = new Date(ds + 86400000);
+  }
+  return { st, en, fs, ps, cs, vs, days,
+    totalML: fs.reduce((a, f) => a + f.consumed, 0),
+    avgDur: fs.length ? fs.reduce((a, f) => a + feedDur(f), 0) / fs.length : 0, avgInt,
+    ad: cs.filter(c => c.kind === "ad").length, bath: cs.filter(c => c.kind === "bath").length,
+    hair: cs.filter(c => c.kind === "hair").length, cost: vs.reduce((a, v) => a + v.cost, 0) };
+}
+function vStats() {
+  const s = summarize();
+  const now = Date.now(), cur = now >= s.st && now < s.en;
+  const title = A.period === "day" ? dayLabel(A.anchor) + (isToday(A.anchor) ? " · 今天" : "")
+    : A.period === "week" ? shortDay(s.st) + " – " + shortDay(s.en - 86400000) : monthLabel(A.anchor);
+  const cards = [
+    [s.totalML, "总奶量 ml", "🍼", "var(--feed)"], [s.fs.length, "喂奶次数", "🔢", "var(--berry)"],
+    [s.avgInt ? durText(s.avgInt) : "—", "平均间隔", "⏱", "var(--sky)"],
+    [s.avgDur ? durText(s.avgDur) : "—", "平均用时", "⏳", "var(--teal)"],
+    [s.ps.length, "便便次数", "💩", "var(--cocoa)"], [s.ad + "/" + s.days.length, "AD 打卡天数", "💊", "var(--amber)"],
+    [s.bath, "洗澡次数", "🛁", "var(--teal)"], [money(s.cost), "疫苗花费", "💉", "var(--violet)"]
+  ];
+  const mlData = A.period === "day"
+    ? [...s.fs].sort((a, b) => a.start - b.start).map(f => ({ label: hm(f.start), value: f.consumed }))
+    : s.days.map((d, i) => ({ label: (A.period === "month" && i % 5 !== 0 && i !== s.days.length - 1) ? "" : new Date(d.date).getDate() + "日", value: d.ml }));
+  const poopData = s.days.map((d, i) => ({ label: (A.period === "month" && i % 5 !== 0 && i !== s.days.length - 1) ? "" : new Date(d.date).getDate() + "日", value: d.poop }));
+  return `
+  <div class="seg">${["day", "week", "month"].map(p =>
+    `<button class="${A.period === p ? "on" : ""}" onclick="A.period='${p}';render()">${{ day: "日", week: "周", month: "月" }[p]}</button>`).join("")}</div>
+  <div class="card nav-row">
+    <button class="nb" onclick="A.shift(-1)">‹</button>
+    <div><div class="nav-title">${title}</div>${cur ? "" : '<div style="text-align:center"><button class="link-btn" onclick="A.anchor=Date.now();render()">回到今天</button></div>'}</div>
+    <button class="nb" onclick="A.shift(1)" ${cur ? "disabled" : ""}>›</button>
+  </div>
+  <div class="stat-grid">${cards.map(([v, l, i, t]) =>
+    `<div class="stat-card" style="--tint:${t}"><div class="si">${i}</div><div class="sv">${v}</div><div class="sl">${l}</div></div>`).join("")}</div>
+  <div class="card chart-box"><div class="sec-title">${A.period === "day" ? "每次喂奶量" : "每日奶量"}<span class="trail">单位 ml</span></div>
+    ${mlData.length && mlData.some(d => d.value > 0) ? barChart(mlData, "#FF6B4A") : '<div class="empty"><span class="e-ic">📊</span>这个时段还没有喂奶记录</div>'}</div>
+  <div class="card chart-box"><div class="sec-title">便便分布<span class="trail">共 ${s.ps.length} 次</span></div>
+    ${A.period === "day"
+      ? (s.ps.length ? s.ps.map(p => { const c = POOP_COLORS.find(x => x.n === p.color) || POOP_COLORS[0];
+          return `<div class="tl-row" style="cursor:default"><span class="tl-ic" style="--tint:${c.c}">💩</span>
+            <div><div class="tl-t">${p.color}</div><div class="tl-s">${p.texture}</div></div><span class="tl-time">${hm(p.time)}</span></div>`; }).join("")
+        : '<div class="empty"><span class="e-ic">💩</span>这个时段还没有便便记录</div>')
+      : (s.ps.length ? barChart(poopData, "#A9713B") : '<div class="empty"><span class="e-ic">💩</span>这个时段还没有便便记录</div>')}</div>
+  <div class="card"><div class="sec-title">护理完成情况</div>
+    ${careBar("💊 维生素 AD", s.ad, s.days.length, "var(--amber)")}
+    ${careBar("🛁 洗澡", s.bath, null, "var(--teal)")}
+    ${careBar("🚿 洗头", s.hair, null, "var(--sky)")}
+  </div>`;
+}
+A.shift = dir => {
+  const d = new Date(A.anchor);
+  if (A.period === "day") d.setDate(d.getDate() + dir);
+  else if (A.period === "week") d.setDate(d.getDate() + 7 * dir);
+  else d.setMonth(d.getMonth() + dir);
+  A.anchor = d.getTime(); render();
+};
+function careBar(label, n, total, tint) {
+  return `<div class="care-row" style="--tint:${tint}">
+    <div class="cr-top"><span>${label}</span><span class="cr-v">${total ? n + "/" + total + " 天" : n + " 次"}</span></div>
+    ${total ? `<div class="pbar"><i style="width:${Math.min(100, n / total * 100)}%"></i></div>` : ""}</div>`;
+}
+function barChart(data, color) {
+  const W = 340, H = 170, padB = 22, padT = 18, padL = 6;
+  const max = Math.max(...data.map(d => d.value), 1);
+  const bw = (W - padL * 2) / data.length;
+  let bars = "", labels = "";
+  data.forEach((d, i) => {
+    const h = d.value > 0 ? Math.max(3, (H - padB - padT) * d.value / max) : 0;
+    const x = padL + i * bw + bw * 0.18, w = bw * 0.64, y = H - padB - h;
+    if (h > 0) bars += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="3.5" fill="${color}" opacity="${0.55 + 0.45 * d.value / max}"/>
+      <text x="${(x + w / 2).toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="middle" font-size="8.5" font-weight="700" fill="var(--soft)">${d.value}</text>`;
+    if (d.label) labels += `<text x="${(padL + i * bw + bw / 2).toFixed(1)}" y="${H - 7}" text-anchor="middle" font-size="8.5" fill="var(--soft)">${d.label}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}"><line x1="${padL}" y1="${H - padB}" x2="${W - padL}" y2="${H - padB}" stroke="var(--track)" stroke-width="1"/>${bars}${labels}</svg>`;
+}
+
+/* ================= 疫苗 ================= */
+const vaxRecord = (name, dose) => DB.vaccines.find(v => v.name === name && v.dose === dose);
+const doseDue = months => { const d = new Date(DB.settings.birthday); d.setMonth(d.getMonth() + months); return d.getTime(); };
+function vVaccine() {
+  const total = DB.vaccines.reduce((a, v) => a + v.cost, 0);
+  const planHTML = (title, plans) => `
+    <div class="sec-title">${title}</div>
+    ${plans.map(p => `<div class="card vax-plan">
+      <div class="vax-head">${p.name}<span class="vax-tag" style="background:color-mix(in srgb,${p.paid ? "var(--amber)" : "var(--success)"} 14%,transparent);color:${p.paid ? "var(--amber)" : "var(--success)"}">${p.paid ? "自费" : "免费"}</span></div>
+      ${p.doses.map(([m, label]) => {
+        const rec = vaxRecord(p.name, label), due = doseDue(m);
+        return `<div class="dose-row"><div><div class="dn">${label}</div><div class="dm">${m === 0 ? "出生时" : m + " 月龄"}</div></div>
+          ${rec ? `<button class="dose-done" onclick="A.openVax('${rec.id}')">✓ ${shortDay(rec.date)} · ${money(rec.cost)}</button>`
+            : due <= Date.now() ? `<button class="dose-go" onclick="A.newVax('${p.name}','${label}',${p.paid ? 200 : 0})">可接种 · 记录</button>`
+            : '<span class="dose-wait">未到月龄</span>'}</div>`;
+      }).join("")}</div>`).join("")}`;
+  const recs = [...DB.vaccines].sort((a, b) => b.date - a.date);
+  return `
+  <div class="card strip">
+    <div><div class="v" style="color:var(--violet)">${DB.vaccines.length}</div><div class="l">已接种剂次</div></div>
+    <div class="div"></div>
+    <div><div class="v" style="color:var(--amber)">${money(total)}</div><div class="l">累计花费</div></div>
+  </div>
+  ${planHTML("免疫规划（免费）", VAX_PLANS.filter(p => !p.paid))}
+  ${planHTML("自费可选", VAX_PLANS.filter(p => p.paid))}
+  <div class="sec-title">接种记录<span class="trail">${recs.length} 条</span></div>
+  <div class="card">${recs.length ? recs.map(v => tlRow({ type: "vax", o: v, ts: v.date })).join("") :
+    '<div class="empty"><span class="e-ic">💉</span>还没有接种记录，点上方「可接种 · 记录」添加</div>'}</div>
+  <div class="note" style="text-align:center">月龄仅供参考，具体接种时间以门诊安排为准。</div>`;
+}
+A.newVax = (name, dose, cost) => A.openVax(null, { name, dose, cost });
+A.openVax = (id, preset) => {
+  const isNew = !id;
+  const v = isNew ? { id: uid(), name: preset.name, dose: preset.dose, date: Date.now(), cost: preset.cost,
+    site: "左上臂", hospital: "", note: "" } : DB.vaccines.find(x => x.id === id);
+  if (!v) return;
+  A.tmp = { vax: v, isNew };
+  openModal(`
+  <div class="grab"></div><h2>${isNew ? "记录接种" : "接种记录"}</h2>
+  <div class="f-sec"><div class="f-label">疫苗</div>
+    <div class="f-row"><label>名称</label><input type="text" id="v-name" value="${esc(v.name)}"></div>
+    <div class="f-row"><label>剂次</label><input type="text" id="v-dose" value="${esc(v.dose)}"></div>
+    <div class="f-row"><label>日期</label><div class="spacer"></div><input type="date" id="v-date" value="${dtVal(v.date).slice(0, 10)}" style="width:auto"></div>
+  </div>
+  <div class="f-sec"><div class="f-label">费用与地点</div>
+    <div class="f-row"><label>金额(元)</label><input type="number" id="v-cost" value="${v.cost}" min="0" step="0.01"></div>
+    <div class="f-row"><label>部位</label><div class="spacer"></div><select id="v-site" style="width:auto">${VAX_SITES.map(s =>
+      `<option ${v.site === s ? "selected" : ""}>${s}</option>`).join("")}</select></div>
+    <div class="f-row"><label>接种点</label><input type="text" id="v-hosp" value="${esc(v.hospital)}" placeholder="医院（可选）"></div>
+  </div>
+  <div class="f-sec"><div class="f-label">备注</div>
+    <textarea id="v-note" placeholder="不良反应、批次号…（可选）">${esc(v.note)}</textarea></div>
+  <div class="btn-row">
+    ${isNew ? "" : '<button class="btn danger" onclick="A.delVax()">删除</button>'}
+    <button class="btn" onclick="A.saveVax()">保存</button>
+  </div>`);
+};
+A.saveVax = () => {
+  const v = A.tmp.vax;
+  v.name = $("#v-name").value.trim(); if (!v.name) { toast("请填写疫苗名称"); return; }
+  v.dose = $("#v-dose").value.trim(); v.date = new Date($("#v-date").value + "T12:00").getTime();
+  v.cost = parseFloat($("#v-cost").value) || 0; v.site = $("#v-site").value;
+  v.hospital = $("#v-hosp").value.trim(); v.note = $("#v-note").value.trim();
+  if (A.tmp.isNew) DB.vaccines.push(v);
+  save(); closeModal(); render(); toast("💉 已保存");
+};
+A.delVax = () => confirmBox("删除这条接种记录？", () => deleteWithUndo("vax", A.tmp.vax.id));
+
+/* ================= 历史 ================= */
+function vHistory() {
+  const filters = ["全部", "喂奶", "便便", "护理", "疫苗"];
+  let items = [];
+  if (A.filter === "全部" || A.filter === "喂奶") DB.feeds.forEach(f => items.push({ type: "feed", o: f, ts: f.start }));
+  if (A.filter === "全部" || A.filter === "便便") DB.poops.forEach(p => items.push({ type: "poop", o: p, ts: p.time }));
+  if (A.filter === "全部" || A.filter === "护理") DB.cares.forEach(c => items.push({ type: "care", o: c, ts: c.time }));
+  if (A.filter === "全部" || A.filter === "疫苗") DB.vaccines.forEach(v => items.push({ type: "vax", o: v, ts: v.date }));
+  items.sort((a, b) => b.ts - a.ts);
+  const groups = {};
+  items.forEach(it => { const k = dayKey(it.ts); (groups[k] = groups[k] || []).push(it); });
+  const days = Object.keys(groups).sort().reverse();
+  return `
+  <div class="filter-row">${filters.map(f =>
+    `<button class="chip ${A.filter === f ? "on" : ""}" onclick="A.filter='${f}';render()">${f}</button>`).join("")}</div>
+  ${days.length ? days.map(k => `<div class="day-head">${dayLabel(groups[k][0].ts)}</div>
+    <div class="card">${groups[k].map(it => tlRow(it).replace('class="tl-row"',
+      `class="tl-row" data-del="${it.type}:${it.o.id}"`)).join("")}</div>`).join("")
+    : '<div class="empty" style="margin-top:60px"><span class="e-ic">🗂</span>还没有记录</div>'}
+  <div class="note" style="text-align:center;margin-top:8px">长按任意记录可删除</div>`;
+}
+/* 长按删除 + 撤销 */
+let pressTimer = null;
+document.addEventListener("pointerdown", e => {
+  const row = e.target.closest("[data-del]");
+  if (!row) return;
+  pressTimer = setTimeout(() => {
+    const [type, id] = row.dataset.del.split(":");
+    confirmBox("删除这条记录？", () => deleteItem(type, id));
+  }, 550);
+});
+["pointerup", "pointercancel", "pointermove"].forEach(ev =>
+  document.addEventListener(ev, () => clearTimeout(pressTimer)));
+function deleteItem(type, id) { deleteWithUndo(type, id); }
+async function deleteWithUndo(type, id) {
+  const arr = { feed: "feeds", poop: "poops", care: "cares", vax: "vaccines" }[type];
+  const snap = DB[arr].find(x => x.id === id);
+  if (!snap) return;
+  let photoData = null;
+  if (type === "poop" && snap.photoId) { photoData = await idb.get(snap.photoId); await idb.del(snap.photoId); }
+  DB[arr] = DB[arr].filter(x => x.id !== id); save(); closeModal(); render();
+  toast("已删除", "撤销", async () => {
+    if (photoData && snap.photoId) await idb.put(snap.photoId, photoData);
+    DB[arr].push(snap); save(); render();
+  });
+}
+
+/* ================= 设置 ================= */
+function vSettings() {
+  const s = DB.settings;
+  return `
+  <div class="sec-title">宝宝信息</div>
+  <div class="card">
+    <div class="set-row"><span class="sn">小名</span><div class="spacer"></div>
+      <input type="text" value="${esc(s.babyName)}" style="width:140px;text-align:right" onchange="DB.settings.babyName=this.value.trim()||'小奶芽';save();render()"></div>
+    <div class="set-row"><span class="sn">出生日期</span><div class="spacer"></div>
+      <input type="date" value="${dtVal(s.birthday).slice(0, 10)}" style="width:auto" onchange="DB.settings.birthday=new Date(this.value+'T12:00').getTime();save();render()"></div>
+  </div>
+  <div class="sec-title">喂奶</div>
+  <div class="card">
+    <div class="set-row"><span class="sn">喂奶间隔</span><div class="spacer"></div>
+      <div class="stepper"><button onclick="A.setInterval(-15)">−</button><span class="sv">${durText(s.intervalMin)}</span><button onclick="A.setInterval(15)">＋</button></div></div>
+    <div class="set-row"><span class="sn">默认冲奶量</span><div class="spacer"></div>
+      <div class="stepper"><button onclick="A.setDefaultPrepared(-10)">−</button><span class="sv">${s.defaultPrepared} ml</span><button onclick="A.setDefaultPrepared(10)">＋</button></div></div>
+    <div class="set-row"><span class="sn">快捷奶量</span></div>
+    ${s.presets.map(p => `<div class="set-row"><span class="sn" style="font-weight:500">${p} ml</span><div class="spacer"></div>
+      <button class="del-x" onclick="A.delPreset(${p})">⊖</button></div>`).join("")}
+    <div class="set-row"><input type="number" id="new-preset" placeholder="如 210" style="width:110px">
+      <button class="mini-btn" onclick="A.addPreset()">添加</button></div>
+  </div>
+  <div class="sec-title">提醒与外观</div>
+  <div class="card">
+    <div class="set-row"><span class="sn">到点提醒喂奶</span><button class="switch ${s.notify ? "on" : ""}" onclick="A.toggleNotify()"></button></div>
+    <div class="note" style="padding:6px 0">网页版提醒仅在 App 打开时生效；添加到主屏幕后体验最佳。</div>
+    <div class="set-row"><span class="sn">深色模式</span><div class="spacer"></div>
+      <select style="width:auto" onchange="DB.settings.theme=this.value;save();applyTheme()">
+        <option value="system" ${s.theme === "system" ? "selected" : ""}>跟随系统</option>
+        <option value="light" ${s.theme === "light" ? "selected" : ""}>浅色</option>
+        <option value="dark" ${s.theme === "dark" ? "selected" : ""}>深色</option>
+      </select></div>
+  </div>
+  <div class="sec-title">数据备份</div>
+  <div class="card">
+    <div class="set-row"><span class="sn">共 ${DB.feeds.length} 喂奶 · ${DB.poops.length} 便便 · ${DB.cares.length} 打卡 · ${DB.vaccines.length} 疫苗</span></div>
+    <div class="btn-row" style="margin-top:10px">
+      <button class="btn ghost small" onclick="A.exportCSV()">导出 CSV</button>
+      <button class="btn ghost small" onclick="A.exportJSON()">完整备份</button>
+      <button class="btn ghost small" onclick="$('#file-import').click()">恢复备份</button>
+    </div>
+    <div class="note" style="margin-top:10px">备份文件保存到你指定的位置；App 本身不联网，所有数据只在这台手机上。</div>
+  </div>
+  <div class="sec-title">其他</div>
+  <div class="card">
+    <div class="btn-row">
+      <button class="btn ghost small" onclick="A.loadDemo()">载入示例数据</button>
+      <button class="btn danger small" onclick="A.wipe()">清空全部数据</button>
+    </div>
+  </div>
+  <div class="card"><div class="note"><b>奶芽 · 纯离线婴儿护理记录</b><br>
+  本应用不含任何网络请求、第三方 SDK 或统计上报。所有记录与照片只保存在这台手机的浏览器本地存储中。清除浏览器数据会删除记录，请定期用「完整备份」导出保存。</div></div>`;
+}
+A.setInterval = d => { DB.settings.intervalMin = Math.min(360, Math.max(60, DB.settings.intervalMin + d)); save(); render(); };
+A.setDefaultPrepared = d => { DB.settings.defaultPrepared = Math.min(300, Math.max(30, DB.settings.defaultPrepared + d)); save(); render(); };
+A.delPreset = p => { DB.settings.presets = DB.settings.presets.filter(x => x !== p); save(); render(); };
+A.addPreset = () => {
+  const v = parseInt($("#new-preset").value, 10);
+  if (v > 0 && v <= 600 && !DB.settings.presets.includes(v)) { DB.settings.presets.push(v); DB.settings.presets.sort((a, b) => a - b); save(); render(); }
+};
+A.toggleNotify = async () => {
+  if (!DB.settings.notify && "Notification" in window && Notification.permission === "default") {
+    try { await Notification.requestPermission(); } catch (e) {}
+  }
+  DB.settings.notify = !DB.settings.notify; save(); render();
+};
+A.exportCSV = () => {
+  const df = ts => { const d = new Date(ts); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + hm(ts); };
+  const q = s => '"' + String(s ?? "").replace(/"/g, '""') + '"';
+  const L = ["奶芽本地备份", "", "【喂奶】开始,结束,时长分钟,喝掉ml,冲奶ml,剩余ml,标签,备注"];
+  [...DB.feeds].sort((a, b) => a.start - b.start).forEach(f => L.push([df(f.start), f.end ? df(f.end) : "", Math.round(feedDur(f)), f.consumed, f.prepared, feedRemain(f), q(f.tags.join("/")), q(f.note)].join(",")));
+  L.push("", "【便便】时间,颜色,性状,有照片,备注");
+  [...DB.poops].sort((a, b) => a.time - b.time).forEach(p => L.push([df(p.time), p.color, p.texture, p.photoId ? "是" : "否", q(p.note)].join(",")));
+  L.push("", "【护理打卡】时间,项目,备注");
+  [...DB.cares].sort((a, b) => a.time - b.time).forEach(c => L.push([df(c.time), CARE_KINDS[c.kind].title, q(c.note)].join(",")));
+  L.push("", "【疫苗】日期,名称,剂次,金额,部位,接种点,备注");
+  [...DB.vaccines].sort((a, b) => a.date - b.date).forEach(v => L.push([df(v.date), q(v.name), q(v.dose), v.cost, q(v.site), q(v.hospital), q(v.note)].join(",")));
+  download("奶芽备份_" + dayKey(Date.now()) + ".csv", "\ufeff" + L.join("\n"), "text/csv");
+};
+A.exportJSON = async () => {
+  const photos = {};
+  for (const p of DB.poops) if (p.photoId) { const d = await idb.get(p.photoId); if (d) photos[p.photoId] = d; }
+  download("奶芽完整备份_" + dayKey(Date.now()) + ".json", JSON.stringify({ db: DB, photos }), "application/json");
+};
+$("#file-import").addEventListener("change", async e => {
+  const file = e.target.files[0]; if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (!data.db || !data.db.settings) throw new Error("bad");
+    confirmBox("恢复备份会覆盖当前全部数据，确定？", async () => {
+      DB = Object.assign(defaultDB(), data.db); save();
+      if (data.photos) for (const [id, val] of Object.entries(data.photos)) await idb.put(id, val);
+      render(); toast("✅ 备份已恢复");
+    });
+  } catch (err) { toast("备份文件无效"); }
+  e.target.value = "";
+});
+function download(name, content, mime) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([content], { type: mime + ";charset=utf-8" }));
+  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+A.loadDemo = () => confirmBox("载入一周示例数据用于体验？会追加到现有记录。", () => {
+  const now = Date.now();
+  for (let d = 6; d >= 0; d--) {
+    for (let i = 0; i < 6; i++) {
+      const st = now - d * 86400000 - (20 - i * 3) * 3600000;
+      if (st > now) continue;
+      DB.feeds.push({ id: uid(), start: st, end: st + 15 * 60000, prepared: 150, consumed: [120, 150, 130, 140][i % 4], tags: i === 2 ? ["吐奶"] : [], note: "" });
+    }
+    DB.poops.push({ id: uid(), time: now - d * 86400000 - 9 * 3600000, color: ["金黄", "黄色", "绿色"][d % 3], texture: "糊状", note: "", photoId: null });
+    DB.cares.push({ id: uid(), kind: "ad", time: now - d * 86400000 - 8 * 3600000, note: "" });
+    if (d % 2 === 0) DB.cares.push({ id: uid(), kind: "bath", time: now - d * 86400000 - 19 * 3600000, note: "" });
+  }
+  DB.vaccines.push({ id: uid(), name: "乙肝疫苗", dose: "第1剂", date: now - 60 * 86400000, cost: 0, site: "左上臂", hospital: "社区医院", note: "" });
+  save(); render(); toast("✅ 示例数据已载入");
+});
+A.wipe = () => confirmBox("清空全部记录与照片？此操作不可恢复，建议先备份。", async () => {
+  for (const p of DB.poops) if (p.photoId) await idb.del(p.photoId);
+  DB = defaultDB(); DB.settings.onboarded = true; save(); render(); toast("已清空");
+});
+
+/* ================= 弹窗 / 提示 ================= */
+function openModal(html) {
+  const root = $("#modal-root");
+  root.innerHTML = `<div class="scrim" onclick="closeModal()"></div><div class="sheet">${html}</div>`;
+  root.classList.add("open");
+}
+function closeModal() { $("#modal-root").classList.remove("open"); $("#modal-root").innerHTML = ""; }
+let _confirmFn = null;
+function confirmBox(msg, fn) {
+  _confirmFn = fn;
+  const root = $("#modal-root");
+  root.innerHTML = `<div class="scrim" onclick="closeModal()"></div><div class="sheet">
+    <div class="grab"></div><h2>${esc(msg)}</h2>
+    <div class="btn-row"><button class="btn ghost" onclick="closeModal()">取消</button>
+    <button class="btn danger" onclick="A._doConfirm()">确定</button></div></div>`;
+  root.classList.add("open");
+}
+A._doConfirm = () => { const f = _confirmFn; _confirmFn = null; closeModal(); if (f) f(); };
+let toastTimer = null;
+function toast(msg, actionLabel, actionFn) {
+  const t = $("#toast");
+  t.innerHTML = esc(msg) + (actionLabel ? `<button onclick="A.undo&&A.undo();$('#toast').classList.remove('show')">${esc(actionLabel)}</button>` : "");
+  A.undo = actionFn || null;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), actionLabel ? 5000 : 2200);
+}
+
+/* ================= 首次引导 ================= */
+function onboarding() {
+  openModal(`
+  <div class="grab"></div><h2>🍼 欢迎来到奶芽</h2>
+  <div class="note" style="text-align:center;margin-bottom:14px">纯离线婴儿护理记录 · 数据只存这台手机</div>
+  <div class="f-sec"><div class="f-label">宝宝小名</div><input type="text" id="ob-name" value="小奶芽"></div>
+  <div class="f-sec"><div class="f-label">出生日期（用于疫苗月龄表）</div><input type="date" id="ob-birth" value="${dtVal(Date.now()).slice(0, 10)}"></div>
+  <div class="f-sec"><div class="f-label">喂奶间隔</div>
+    <div class="chips">${[120, 150, 180, 210, 240].map(m =>
+      `<button class="chip ${m === 180 ? "on" : ""}" data-iv="${m}" onclick="document.querySelectorAll('[data-iv]').forEach(x=>x.classList.remove('on'));this.classList.add('on')">${durText(m)}</button>`).join("")}</div></div>
+  <button class="btn" onclick="A.finishOnboard()">开始使用</button>`);
+}
+A.finishOnboard = () => {
+  DB.settings.babyName = $("#ob-name").value.trim() || "小奶芽";
+  DB.settings.birthday = new Date($("#ob-birth").value + "T12:00").getTime();
+  const on = document.querySelector("[data-iv].on");
+  if (on) DB.settings.intervalMin = +on.dataset.iv;
+  DB.settings.onboarded = true; save(); closeModal(); render(); toast("👶 一切就绪");
+};
+
+/* ================= 启动 ================= */
+(async function init() {
+  try { await idb.open(); } catch (e) {}
+  applyTheme(); renderTabs(); render();
+  if (!DB.settings.onboarded) onboarding();
+  setInterval(tick, 1000);
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
